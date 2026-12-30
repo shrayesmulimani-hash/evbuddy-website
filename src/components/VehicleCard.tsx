@@ -29,6 +29,7 @@ export function VehicleCard({
       >
         <SafeImage
           src={heroPhoto.url}
+          fallbackSrc={heroPhoto.fallbackUrl}
           alt={heroPhoto.alt}
           focalPosition={heroPhoto.focalPosition}
           zoom={heroPhoto.zoom}

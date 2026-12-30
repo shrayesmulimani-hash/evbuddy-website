@@ -4,6 +4,7 @@ import type { EVSegment } from '@/data/vehicles';
 
 interface SafeImageProps {
   src: string;
+  fallbackSrc?: string;
   alt: string;
   className?: string;
   focalPosition?: string;
@@ -20,6 +21,7 @@ interface SafeImageProps {
 
 export function SafeImage({
   src,
+  fallbackSrc,
   alt,
   className = '',
   focalPosition = '50% 50%',
@@ -33,15 +35,17 @@ export function SafeImage({
   angleLabel,
   segment,
 }: SafeImageProps) {
-  const [hasError, setHasError] = useState(false);
+  // 0 = try primary src (/images/[brand-folder]/...), 1 = try fallbackSrc, 2 = render Brand + Model plate
+  const [stage, setStage] = useState<0 | 1 | 2>(src ? 0 : fallbackSrc ? 1 : 2);
 
   useEffect(() => {
-    setHasError(false);
-  }, [src]);
+    setStage(src ? 0 : fallbackSrc ? 1 : 2);
+  }, [src, fallbackSrc]);
 
-  const showFallback = !src || hasError;
+  const activeUrl = stage === 0 ? src : stage === 1 ? fallbackSrc : '';
+  const usingFallbackPhoto = stage === 1;
 
-  if (showFallback) {
+  if (stage === 2 || !activeUrl) {
     const SegmentIcon = segment === '2W' ? Bike : segment === '3W' ? Truck : CarFront;
     const displayModel = model || fallbackTitle || alt;
 
@@ -55,8 +59,7 @@ export function SafeImage({
           aria-hidden="true"
           className="absolute inset-0 opacity-30"
           style={{
-            backgroundImage:
-              'radial-gradient(#7DD3FC 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(#7DD3FC 1px, transparent 1px)',
             backgroundSize: '18px 18px',
           }}
         />
@@ -88,20 +91,28 @@ export function SafeImage({
   }
 
   const transforms: string[] = [];
-  if (flipX) transforms.push('scaleX(-1)');
-  if (zoom !== 1) transforms.push(`scale(${zoom})`);
+  if (usingFallbackPhoto) {
+    if (flipX) transforms.push('scaleX(-1)');
+    if (zoom !== 1) transforms.push(`scale(${zoom})`);
+  }
 
   return (
     <div className={`relative overflow-hidden bg-[#F0F9FF] ${className}`}>
       <img
-        src={src}
+        src={activeUrl}
         alt={alt}
         loading={loading}
         referrerPolicy="no-referrer"
-        onError={() => setHasError(true)}
+        onError={() => {
+          if (stage === 0 && fallbackSrc) {
+            setStage(1);
+          } else {
+            setStage(2);
+          }
+        }}
         className="w-full h-full object-cover transition-transform duration-300 ease-out"
         style={{
-          objectPosition: focalPosition,
+          objectPosition: usingFallbackPhoto ? focalPosition : '50% 50%',
           transform: transforms.length > 0 ? transforms.join(' ') : undefined,
           filter: filter || undefined,
         }}

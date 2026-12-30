@@ -141,6 +141,7 @@ export function SearchModal({
                 <div className="w-16 aspect-[4/3] rounded-md overflow-hidden bg-[#F0F9FF] shrink-0 border border-[#E0F2FE]">
                   <SafeImage
                     src={v.images[0].url}
+                    fallbackSrc={v.images[0].fallbackUrl}
                     alt={v.images[0].alt}
                     focalPosition={v.images[0].focalPosition}
                     zoom={v.images[0].zoom}

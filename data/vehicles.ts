@@ -1,8 +1,10 @@
 export type EVSegment = '2W' | '3W' | '4W';
 
 export interface VehiclePhoto {
-  /** Direct URL or local studio asset path. Empty string displays the exact Brand + Model showcase plate. */
+  /** Exact local public path (e.g. /images/tata-motors/nexon-ev-45/front.jpg) served from /public/images/. */
   url: string;
+  /** Optional fallback studio image displayed automatically if the local public file is missing/404. */
+  fallbackUrl?: string;
   /** Short angle label displayed beneath thumbnails. */
   angle: 'Front' | 'Side' | 'Rear' | 'Interior/Dashboard' | 'Charging';
   /** Exact accessible alt text: "[Brand] [Model] - [Angle]". */
@@ -77,26 +79,46 @@ export interface Vehicle {
 
 /**
  * ============================================================================
- * EVBUDDY.IN CDN IMAGE OVERRIDE CONFIGURATION
+ * LOCAL /public/images/[brand-folder]/ CONFIGURATION
  * ============================================================================
- * Paste hosted image URLs from www.evbuddy.in (or your CDN) into
- * `EVBUDDY_CDN_OVERRIDES` keyed by `vehicle.id`. Any populated URL array
- * automatically overrides the default bundled asset or brand/model plate.
+ * Vite serves files placed in `/public/images/...` at root URL `/images/...`.
+ * Every vehicle automatically maps its 5 gallery slots to:
+ *   /images/<brand-folder>/<model-slug>/{front,side,rear,interior,charging}.jpg
  *
- * Example:
- *   'tata-nexon-ev-45': [
- *     'https://www.evbuddy.in/images/4w/tata/nexon-ev/front.webp',
- *     'https://www.evbuddy.in/images/4w/tata/nexon-ev/side.webp',
- *     'https://www.evbuddy.in/images/4w/tata/nexon-ev/rear.webp',
- *     'https://www.evbuddy.in/images/4w/tata/nexon-ev/interior.webp',
- *     'https://www.evbuddy.in/images/4w/tata/nexon-ev/charging.webp',
- *   ],
+ * If your local file uses a different extension (e.g. .webp or .png) or filename,
+ * adjust `LOCAL_IMAGE_EXTENSION` or add an entry to `EVBUDDY_LOCAL_PATH_OVERRIDES`.
+ * If any local file is not yet uploaded in this workspace, the UI seamlessly falls
+ * back to the matched bundled studio image or exact Brand + Model showcase plate.
  */
-export const EVBUDDY_IMAGE_BASE_URL = 'https://www.evbuddy.in/images';
+export const LOCAL_IMAGES_BASE_PATH = '/images';
+export const LOCAL_IMAGE_EXTENSION: 'jpg' | 'webp' | 'png' = 'jpg';
+export const USE_LOCAL_PUBLIC_IMAGES = true;
 export const USE_CDN_OVERRIDES = true;
 
 export const EVBUDDY_CDN_OVERRIDES: Partial<Record<string, [string, string, string, string, string]>> = {
-  // Paste official www.evbuddy.in CDN URLs here to replace any vehicle's 5 gallery images.
+  // Optional: Paste remote https://www.evbuddy.in/images/... URLs here to override local paths.
+};
+
+export const BRAND_FOLDER_SLUGS: Record<string, string> = {
+  'Tata Motors': 'tata-motors',
+  'Mahindra Electric': 'mahindra-electric',
+  'MG Motor': 'mg-motor',
+  Hyundai: 'hyundai',
+  Kia: 'kia',
+  BYD: 'byd',
+  'Citroën': 'citroen',
+  Volvo: 'volvo',
+  BMW: 'bmw',
+  'Mercedes-Benz': 'mercedes-benz',
+  'Ather Energy': 'ather-energy',
+  'Ola Electric': 'ola-electric',
+  'TVS Motor': 'tvs-motor',
+  'Mahindra Last Mile': 'mahindra-last-mile',
+  'Piaggio Vehicles': 'piaggio-vehicles',
+};
+
+export const EVBUDDY_LOCAL_PATH_OVERRIDES: Partial<Record<string, [string, string, string, string, string]>> = {
+  // Optional: Override exact filenames per vehicle ID if your files differ from front/side/rear/interior/charging.jpg
 };
 
 /**
@@ -133,6 +155,15 @@ const IMG_EV_INTERIOR_GENERIC = '/src/assets/images/ev_4w_interior_dash_17986466
 const IMG_2W_ATHER = '/src/assets/images/ev_2w_scooter_1798646695528.jpg';
 const IMG_3W_TREO = '/src/assets/images/ev_3w_passenger_1798646696619.jpg';
 
+function slugifyModel(model: string): string {
+  return model
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 function buildFiveSlots(
   id: string,
   brand: string,
@@ -146,14 +177,28 @@ function buildFiveSlots(
   ]
 ): [VehiclePhoto, VehiclePhoto, VehiclePhoto, VehiclePhoto, VehiclePhoto] {
   const angles: VehiclePhoto['angle'][] = ['Front', 'Side', 'Rear', 'Interior/Dashboard', 'Charging'];
-  const overrideUrls = USE_CDN_OVERRIDES ? EVBUDDY_CDN_OVERRIDES[id] : undefined;
+  const fileNames = ['front', 'side', 'rear', 'interior', 'charging'] as const;
 
-  return defaults.map((slot, idx) => ({
-    ...slot,
-    url: overrideUrls?.[idx] || slot.url,
-    angle: angles[idx],
-    alt: `${brand} ${model} - ${angles[idx]}`,
-  })) as [VehiclePhoto, VehiclePhoto, VehiclePhoto, VehiclePhoto, VehiclePhoto];
+  const brandFolder = BRAND_FOLDER_SLUGS[brand] ?? slugifyModel(brand);
+  const modelFolder = slugifyModel(model);
+
+  const cdnOverrides = USE_CDN_OVERRIDES ? EVBUDDY_CDN_OVERRIDES[id] : undefined;
+  const localOverrides = EVBUDDY_LOCAL_PATH_OVERRIDES[id];
+
+  return defaults.map((slot, idx) => {
+    const localPath =
+      localOverrides?.[idx] ??
+      `${LOCAL_IMAGES_BASE_PATH}/${brandFolder}/${modelFolder}/${fileNames[idx]}.${LOCAL_IMAGE_EXTENSION}`;
+    const primaryUrl = cdnOverrides?.[idx] || (USE_LOCAL_PUBLIC_IMAGES ? localPath : slot.url);
+
+    return {
+      ...slot,
+      url: primaryUrl,
+      fallbackUrl: slot.url || undefined,
+      angle: angles[idx],
+      alt: `${brand} ${model} - ${angles[idx]}`,
+    };
+  }) as [VehiclePhoto, VehiclePhoto, VehiclePhoto, VehiclePhoto, VehiclePhoto];
 }
 
 function placeholderSlots(

@@ -163,6 +163,7 @@ export function ProductDetailView({
               <SafeImage
                 key={`${vehicle.id}-photo-${activePhotoIndex}`}
                 src={activePhoto.url}
+                fallbackSrc={activePhoto.fallbackUrl}
                 alt={activePhoto.alt}
                 focalPosition={activePhoto.focalPosition}
                 zoom={activePhoto.zoom}
@@ -229,6 +230,7 @@ export function ProductDetailView({
                     <div className="aspect-[4/3] w-full bg-[#F0F9FF]">
                       <SafeImage
                         src={photo.url}
+                        fallbackSrc={photo.fallbackUrl}
                         alt={photo.alt}
                         focalPosition={photo.focalPosition}
                         zoom={photo.zoom}
@@ -439,6 +441,7 @@ export function ProductDetailView({
                 <div className="w-28 aspect-[4/3] rounded-lg overflow-hidden shrink-0 bg-[#F0F9FF]">
                   <SafeImage
                     src={rel.images[0].url}
+                    fallbackSrc={rel.images[0].fallbackUrl}
                     alt={rel.images[0].alt}
                     focalPosition={rel.images[0].focalPosition}
                     zoom={rel.images[0].zoom}

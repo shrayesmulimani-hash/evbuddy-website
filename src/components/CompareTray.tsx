@@ -100,6 +100,7 @@ export function CompareTray({
                         <div className="relative aspect-[4/3] w-full max-w-[200px] rounded-lg overflow-hidden bg-[#F0F9FF] border border-[#BAE6FD]">
                           <SafeImage
                             src={v.images[0].url}
+                            fallbackSrc={v.images[0].fallbackUrl}
                             alt={v.images[0].alt}
                             focalPosition={v.images[0].focalPosition}
                             zoom={v.images[0].zoom}
