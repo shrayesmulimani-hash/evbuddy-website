@@ -1,0 +1,6 @@
+{
+  "name": "EVBuddy.in",
+  "description": "Discover, compare, and track electric 2-wheelers, 3-wheelers, and 4-wheelers in India with full specifications, galleries, and EV news.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
